@@ -167,15 +167,7 @@ In Vercel project settings → **Environment Variables**, add:
 2. Wait for build (2-5 minutes)
 3. Note your frontend URL: `https://your-frontend.vercel.app`
 
-### 3.4 Update Backend CORS
-
-After Vercel deployment, update **Render** environment variable:
-
-| Key | New Value |
-|-----|-----------|
-| `FRONTEND_URL` | `https://your-frontend.vercel.app` |
-
-Redeploy backend (Render auto-deploys on env var change).
+Frontend API requests are proxied through Vercel using the configured backend URL, so browser requests do not depend on Render CORS allowing the Vercel origin.
 
 ---
 
@@ -322,9 +314,8 @@ curl https://your-backend.onrender.com/api/health
 - Ensure the Milvus/Zilliz cluster is running
 
 ### CORS Errors
-- Verify `FRONTEND_URL` in Render matches Vercel URL exactly
-- Include `https://` prefix
-- Redeploy backend after changing env var
+- Confirm Vercel has `NEXT_PUBLIC_API_BASE_URL` set for the deployment environment and redeploy after changing it.
+- The frontend uses Vercel's `/api/backend` rewrite to reach Render; direct browser calls to Render bypass this proxy and require the Vercel origin in Render's `FRONTEND_URL`.
 
 ### Build Fails on Vercel
 - Check `npm run build` locally first

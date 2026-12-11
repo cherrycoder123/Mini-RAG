@@ -3,10 +3,17 @@
  * Reads backend URL from environment variable.
  */
 
-export const API_BASE_URL =
+const configuredApiBaseUrl =
   process.env.NEXT_PUBLIC_API_BASE_URL ||
-  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.NEXT_PUBLIC_API_URL;
+
+export const API_BASE_URL =
+  configuredApiBaseUrl ||
   (process.env.NODE_ENV === 'development' ? 'http://localhost:8000' : '');
+
+const API_REQUEST_BASE_URL = configuredApiBaseUrl
+  ? '/api/backend'
+  : API_BASE_URL;
 
 export interface DocumentResponse {
   document_id: string;
@@ -145,7 +152,7 @@ async function fetchApi<T>(
     );
   }
 
-  const url = `${API_BASE_URL}${endpoint}`;
+  const url = `${API_REQUEST_BASE_URL}${endpoint}`;
 
   const headers = new Headers(options.headers);
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;

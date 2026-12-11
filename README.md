@@ -455,7 +455,9 @@ When the context does not contain sufficient information:
 2. Framework preset: **Next.js**
 3. Root directory: `frontend`
 4. Add environment variable: `NEXT_PUBLIC_API_BASE_URL=https://your-backend.onrender.com`
-5. Deploy — auto-generates `https://your-app.vercel.app`
+5. Add it to the Production and Preview environments, then deploy — auto-generates `https://your-app.vercel.app`
+
+The frontend routes API requests through Vercel to the configured Render backend, avoiding browser CORS errors.
 
 ### Milvus / Zilliz Cloud
 
