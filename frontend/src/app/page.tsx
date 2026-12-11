@@ -9,6 +9,7 @@ import LoadingState from '@/components/LoadingState';
 import {
   type DocumentResponse,
   type AnswerResponse,
+  API_BASE_URL,
   checkHealth,
   listDocuments,
   deleteDocument,
@@ -146,7 +147,11 @@ export default function Home() {
           </div>
           <h1 className="text-xl font-bold text-gray-900 mb-2">Backend Unavailable</h1>
           <p className="text-gray-500 mb-6">
-            Cannot connect to the Mini RAG backend at <code className="bg-gray-100 px-1 rounded">http://localhost:8000</code>.
+            {API_BASE_URL ? (
+              <>Cannot connect to the Mini RAG backend at <code className="bg-gray-100 px-1 rounded">{API_BASE_URL}</code>.</>
+            ) : (
+              <>The backend URL is not configured. Set <code className="bg-gray-100 px-1 rounded">NEXT_PUBLIC_API_BASE_URL</code> in Vercel to your Render service URL.</>
+            )}
           </p>
           <button
             onClick={() => window.location.reload()}
@@ -154,9 +159,11 @@ export default function Home() {
           >
             Retry Connection
           </button>
-          <div className="mt-4 text-xs text-gray-400">
-            Make sure the backend is running: <code className="bg-gray-100 px-1 rounded">uvicorn app.main:app --reload</code>
-          </div>
+          {process.env.NODE_ENV === 'development' && (
+            <div className="mt-4 text-xs text-gray-400">
+              Make sure the backend is running: <code className="bg-gray-100 px-1 rounded">uvicorn app.main:app --reload</code>
+            </div>
+          )}
         </div>
       </div>
     );

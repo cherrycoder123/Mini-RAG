@@ -3,7 +3,10 @@
  * Reads backend URL from environment variable.
  */
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  (process.env.NODE_ENV === 'development' ? 'http://localhost:8000' : '');
 
 export interface DocumentResponse {
   document_id: string;
@@ -136,6 +139,12 @@ async function fetchApi<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
+  if (!API_BASE_URL) {
+    throw new Error(
+      'Backend URL is not configured. Set NEXT_PUBLIC_API_BASE_URL in the Vercel project environment.'
+    );
+  }
+
   const url = `${API_BASE_URL}${endpoint}`;
 
   const headers = new Headers(options.headers);
