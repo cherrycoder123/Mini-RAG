@@ -41,6 +41,7 @@ class EmbeddingService:
                 model=self.model,
                 content=text,
                 task_type=task_type,
+                output_dimensionality=self.dimension,
             )
             embedding = result["embedding"]
 

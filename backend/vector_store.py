@@ -22,6 +22,11 @@ from models import DocumentChunk, ChunkMetadata, RetrievedChunk
 class VectorStore:
     """Handles all Qdrant Cloud operations."""
 
+    @staticmethod
+    def _point_id(chunk_id: str) -> str:
+        """Return a stable UUID accepted by Qdrant for a chunk ID."""
+        return str(uuid.uuid5(uuid.NAMESPACE_URL, chunk_id))
+
     def __init__(self):
         self.client = QdrantClient(
             url=settings.qdrant_url,
@@ -55,7 +60,7 @@ class VectorStore:
                 "metadata": chunk.metadata.model_dump(),
             }
             point = PointStruct(
-                id=chunk.id,
+                id=self._point_id(chunk.id),
                 vector=chunk.embedding,
                 payload=payload,
             )
@@ -109,7 +114,7 @@ class VectorStore:
             payload = hit.payload
             metadata = ChunkMetadata(**payload["metadata"])
             retrieved.append(RetrievedChunk(
-                chunk_id=hit.id,
+                chunk_id=metadata.chunk_id,
                 document_id=metadata.document_id,
                 text=payload["text"],
                 metadata=metadata,

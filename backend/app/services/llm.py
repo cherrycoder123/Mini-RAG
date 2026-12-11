@@ -5,6 +5,7 @@ import time
 import re
 from typing import List, Dict, Any
 from groq import Groq
+import tiktoken
 
 from app.config import settings
 from app.models import RetrievedChunk, Citation, AnswerResponse
@@ -13,6 +14,8 @@ from app.models import RetrievedChunk, Citation, AnswerResponse
 # Pricing per 1M tokens (Groq LLaMA 3.3 70B)
 COST_PER_1M_INPUT_TOKENS = 0.59
 COST_PER_1M_OUTPUT_TOKENS = 0.79
+MAX_INPUT_TOKENS = 5500
+MAX_OUTPUT_TOKENS = 1000
 
 
 SYSTEM_PROMPT = """You are a precise, document-grounded AI assistant.
@@ -39,16 +42,39 @@ class LLMService:
         self.client = Groq(api_key=settings.groq_api_key)
         self.model = settings.llm_model
 
-    def _format_context(self, chunks: List[RetrievedChunk]) -> str:
-        """Format retrieved chunks into numbered context blocks for prompt."""
+    def _format_context(
+        self, query: str, chunks: List[RetrievedChunk]
+    ) -> tuple[str, List[RetrievedChunk]]:
+        """Fit numbered context blocks within the model's input token budget."""
+        encoding = tiktoken.get_encoding("cl100k_base")
+        encode = lambda text: encoding.encode(text, disallowed_special=())
+        prompt_overhead = len(encode(SYSTEM_PROMPT.format(context_str="")))
+        remaining_tokens = MAX_INPUT_TOKENS - prompt_overhead - len(encode(query))
+        per_chunk_budget = max(1, remaining_tokens // len(chunks)) if chunks else 0
         formatted = []
+        included_chunks = []
         for idx, chunk in enumerate(chunks, 1):
             source_info = f"Source: {chunk.metadata.title}"
             if chunk.metadata.page_number:
                 source_info += f" (Page {chunk.metadata.page_number})"
             source_info += f" (Position {chunk.metadata.position})"
-            formatted.append(f"[{idx}] {source_info}\n{chunk.text}")
-        return "\n\n".join(formatted)
+            prefix = f"[{idx}] {source_info}\n"
+            prefix_tokens = len(encode(prefix))
+            separator_tokens = len(encode("\n\n")) if formatted else 0
+            available_tokens = min(
+                remaining_tokens - prefix_tokens - separator_tokens,
+                per_chunk_budget - prefix_tokens - separator_tokens,
+            )
+            if available_tokens <= 0:
+                break
+
+            chunk_tokens = encode(chunk.text)
+            included_tokens = chunk_tokens[:available_tokens]
+            formatted.append(prefix + encoding.decode(included_tokens))
+            included_chunks.append(chunk)
+            remaining_tokens -= prefix_tokens + separator_tokens + len(included_tokens)
+
+        return "\n\n".join(formatted), included_chunks
 
     def _extract_citations(
         self, answer: str, chunks: List[RetrievedChunk]
@@ -131,7 +157,7 @@ class LLMService:
             )
 
         # Format context
-        context_str = self._format_context(reranked_chunks)
+        context_str, context_chunks = self._format_context(query, reranked_chunks)
         system_prompt = SYSTEM_PROMPT.format(context_str=context_str)
 
         # Call Groq LLM
@@ -143,7 +169,7 @@ class LLMService:
                     {"role": "user", "content": query},
                 ],
                 temperature=0.1,
-                max_tokens=1000,
+                max_tokens=MAX_OUTPUT_TOKENS,
             )
 
             answer_text = response.choices[0].message.content
@@ -160,7 +186,7 @@ class LLMService:
             cost = self._calculate_cost(usage.prompt_tokens, usage.completion_tokens)
 
             # Extract citations
-            citations = self._extract_citations(answer_text, reranked_chunks)
+            citations = self._extract_citations(answer_text, context_chunks)
 
             # Build source snippets list
             source_snippets = [
@@ -174,7 +200,7 @@ class LLMService:
                     "vector_score": chunk.vector_score,
                     "page_number": chunk.metadata.page_number,
                 }
-                for idx, chunk in enumerate(reranked_chunks)
+                for idx, chunk in enumerate(context_chunks)
             ]
 
             no_answer = self._is_no_answer(answer_text)
@@ -187,7 +213,7 @@ class LLMService:
                 citations=citations,
                 source_snippets=source_snippets,
                 retrieved_chunks=retrieved_chunks,
-                reranked_chunks=reranked_chunks,
+                reranked_chunks=context_chunks,
                 retrieval_count=len(retrieved_chunks),
                 processing_time_ms=round(total_time_ms, 2),
                 token_usage=token_usage,
@@ -222,7 +248,7 @@ class LLMService:
             "model": self.model,
             "provider": "Groq",
             "temperature": 0.1,
-            "max_tokens": 1000,
+            "max_tokens": MAX_OUTPUT_TOKENS,
         }
 
 

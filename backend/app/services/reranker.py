@@ -28,7 +28,7 @@ class Reranker:
         """Initialize Cohere client if API key is available."""
         try:
             if settings.cohere_api_key and settings.cohere_api_key != "your-cohere-api-key":
-                self._client = cohere.ClientV2(api_key=settings.cohere_api_key)
+                self._client = cohere.Client(api_key=settings.cohere_api_key)
                 self._available = True
             else:
                 self._available = False

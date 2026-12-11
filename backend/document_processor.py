@@ -106,6 +106,7 @@ class DocumentProcessor:
                 model=settings.embedding_model,
                 content=text,
                 task_type="retrieval_document",
+                output_dimensionality=settings.embedding_dim,
             )
             embeddings.append(result["embedding"])
         return embeddings
@@ -116,6 +117,7 @@ class DocumentProcessor:
             model=settings.embedding_model,
             content=query,
             task_type="retrieval_query",
+            output_dimensionality=settings.embedding_dim,
         )
         return result["embedding"]
 

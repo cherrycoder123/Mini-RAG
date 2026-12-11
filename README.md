@@ -71,9 +71,9 @@ This application enables users to:
 | **Backend** | Uvicorn | 0.32.x |
 | **Backend** | Python | 3.10+ |
 | **Vector DB** | Qdrant Cloud | 1.12.x |
-| **Embeddings** | Google Gemini | gemini-embedding-exp-03-07 |
+| **Embeddings** | Google Gemini | gemini-embedding-001 |
 | **Reranker** | Cohere Rerank | rerank-v3.5 |
-| **LLM** | Groq Cloud | llama-3.3-70b-versatile |
+| **LLM** | Groq Cloud | openai/gpt-oss-20b |
 | **Document** | PyMuPDF (fitz) | 1.28.x |
 | **Tokenization** | tiktoken (cl100k_base) | 0.8.x |
 
@@ -202,19 +202,19 @@ Create `.env` in the backend directory (see `.env.example`):
 | `QDRANT_API_KEY` | Qdrant API key | ✅ |
 | `QDRANT_COLLECTION_NAME` | Collection name (default: `mini_rag_documents`) | ❌ |
 | `GEMINI_API_KEY` | Google Gemini API key | ✅ |
-| `EMBEDDING_MODEL` | Embedding model (default: `gemini-embedding-exp-03-07`) | ❌ |
+| `EMBEDDING_MODEL` | Embedding model (default: `models/gemini-embedding-001`) | ❌ |
 | `EMBEDDING_DIMENSION` | Embedding dimensionality (default: `768`) | ❌ |
 | `COHERE_API_KEY` | Cohere API key | ✅ |
 | `RERANK_MODEL` | Reranker model (default: `rerank-v3.5`) | ❌ |
 | `GROQ_API_KEY` | Groq API key | ✅ |
-| `LLM_MODEL` | LLM model (default: `llama-3.3-70b-versatile`) | ❌ |
+| `LLM_MODEL` | LLM model (default: `openai/gpt-oss-20b`) | ❌ |
 | `BACKEND_HOST` | Backend host (default: `0.0.0.0`) | ❌ |
 | `BACKEND_PORT` | Backend port (default: `8000`) | ❌ |
 | `FRONTEND_URL` | Frontend URL for CORS (default: `http://localhost:3000`) | ❌ |
 | `CHUNK_SIZE` | Chunk size in tokens (default: `1000`) | ❌ |
 | `CHUNK_OVERLAP` | Chunk overlap in tokens (default: `150`) | ❌ |
 | `TOP_K_RETRIEVAL` | Top-K for vector search (default: `20`) | ❌ |
-| `TOP_K_RERANK` | Top-K after reranking (default: `8`) | ❌ |
+| `TOP_K_RERANK` | Top-K after reranking (default: `12`) | ❌ |
 
 ## 📦 Chunking Parameters
 
@@ -257,7 +257,7 @@ The application uses **upsert** (update + insert) strategy for document chunks:
 
 ### Retrieval Flow
 1. User submits question via `POST /api/query`
-2. Generate query embedding using same model as ingestion (`gemini-embedding-exp-03-07`, task_type=`retrieval_query`)
+2. Generate query embedding using same model as ingestion (`gemini-embedding-001`, task_type=`retrieval_query`)
 3. Search Qdrant Cloud for Top-K=20 most similar chunks
 4. Optionally filter by `document_ids` array
 5. Return chunks with vector similarity scores, text, and metadata
@@ -268,7 +268,7 @@ The application uses **upsert** (update + insert) strategy for document chunks:
 |-----------|-------|-------------|
 | **Provider** | Cohere | Hosted rerank API (fallback to vector score sort) |
 | **Model** | `rerank-v3.5` | Latest Cohere reranker |
-| **Top-K Rerank** | 8 | Final chunks passed to LLM |
+| **Top-K Rerank** | 12 | Final chunks passed to LLM |
 | **Input** | Query + 20 retrieved chunks | Cross-encoder scoring |
 | **Output** | Relevance scores (0–1) | Higher = more relevant |
 | **Fallback** | Vector score sorting | If Cohere unavailable |
@@ -278,7 +278,7 @@ The application uses **upsert** (update + insert) strategy for document chunks:
 2. Send to Cohere Rerank with user query
 3. Receive relevance scores for each chunk
 4. Reorder by rerank score (descending)
-5. Return Top-K=8 reranked chunks with both `vector_score` and `rerank_score`
+5. Return Top-K=12 reranked chunks with both `vector_score` and `rerank_score`
 6. If Cohere API key missing or fails, gracefully fallback to sorting by `vector_score`
 
 ## 🤖 LLM Answer Generation
@@ -286,20 +286,20 @@ The application uses **upsert** (update + insert) strategy for document chunks:
 | Parameter | Value |
 |-----------|-------|
 | **Provider** | Groq Cloud |
-| **Model** | `llama-3.3-70b-versatile` |
+| **Model** | `openai/gpt-oss-20b` |
 | **Temperature** | 0.1 (low for factual grounding) |
 | **Max Tokens** | 1,000 |
 | **System Prompt** | Enforces grounded answers, citations, no-hallucination |
 
 ### LLM Flow
-1. Construct context from Top-K=8 reranked chunks with numbered citations [1]–[8]
+1. Construct context from Top-K=12 reranked chunks with numbered citations [1]–[12]
 2. Send system prompt + user query to Groq
 3. Parse answer for inline citations [1], [2], etc.
 4. Extract citation metadata (chunk_id, title, page_number, snippet)
 5. Return answer with citations, source snippets, token usage, cost estimate
 
 ### Citation Mapping
-- Each retrieved chunk gets a stable citation ID [1]–[8] based on reranked position
+- Each retrieved chunk gets a stable citation ID [1]–[12] based on reranked position
 - Inline citations in answer (e.g., "The policy is 30 days [1]") map to chunk positions
 - Citation metadata includes: index, chunk_id, document_id, title, page_number, supporting snippet
 - Citations only generated for chunks actually referenced in the answer
@@ -504,7 +504,7 @@ When the context does not contain sufficient information:
   },
   "cost_estimate_usd": 0.00089,
   "reranker_used": true,
-  "llm_model": "llama-3.3-70b-versatile",
+  "llm_model": "openai/gpt-oss-20b",
   "no_answer": false,
   "timestamp": "2024-01-15T10:30:00Z"
 }
@@ -524,7 +524,7 @@ When the context does not contain sufficient information:
   "token_usage": {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0},
   "cost_estimate_usd": 0.0,
   "reranker_used": false,
-  "llm_model": "llama-3.3-70b-versatile",
+  "llm_model": "openai/gpt-oss-20b",
   "no_answer": true,
   "timestamp": "2024-01-15T10:30:00Z"
 }

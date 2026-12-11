@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     # Embeddings (Google Gemini)
     gemini_api_key: str = Field(..., description="Google Gemini API key")
     embedding_model: str = Field(
-        default="gemini-embedding-exp-03-07", description="Embedding model name"
+        default="models/gemini-embedding-001", description="Embedding model name"
     )
     embedding_dim: int = Field(
         default=768,
@@ -35,7 +35,7 @@ class Settings(BaseSettings):
 
     # LLM (Groq Cloud)
     groq_api_key: str = Field(..., description="Groq API key")
-    llm_model: str = Field(default="llama-3.3-70b-versatile", description="LLM model name")
+    llm_model: str = Field(default="openai/gpt-oss-20b", description="LLM model name")
 
     # Backend
     backend_host: str = Field(default="0.0.0.0", description="Backend host")
@@ -50,7 +50,7 @@ class Settings(BaseSettings):
 
     # Retrieval
     top_k_retrieval: int = Field(default=20, description="Top-K for vector retrieval")
-    top_k_rerank: int = Field(default=8, description="Top-K after reranking")
+    top_k_rerank: int = Field(default=12, description="Top-K after reranking")
 
     class Config:
         env_file = ".env"

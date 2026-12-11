@@ -16,7 +16,7 @@ class Retriever:
     """Handles retrieval and reranking pipeline."""
 
     def __init__(self):
-        self.cohere_client = cohere.ClientV2(api_key=settings.cohere_api_key)
+        self.cohere_client = cohere.Client(api_key=settings.cohere_api_key)
         self.rerank_model = settings.rerank_model
 
     def retrieve(

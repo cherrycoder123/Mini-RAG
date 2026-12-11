@@ -92,20 +92,21 @@ In Render dashboard → **Environment** tab, add:
 | `QDRANT_URL` | `https://your-cluster.qdrant.tech` | From Qdrant Cloud |
 | `QDRANT_API_KEY` | `your-qdrant-api-key` | From Qdrant Cloud (Secret) |
 | `QDRANT_COLLECTION_NAME` | `mini_rag_documents` | |
+| `PYTHON_VERSION` | `3.12.16` | Keeps Render on the tested Python runtime |
 | `GEMINI_API_KEY` | `your-gemini-api-key` | From Google AI Studio (Secret) |
-| `EMBEDDING_MODEL` | `gemini-embedding-exp-03-07` | |
+| `EMBEDDING_MODEL` | `models/gemini-embedding-001` | |
 | `EMBEDDING_DIM` | `768` | |
 | `COHERE_API_KEY` | `your-cohere-api-key` | From Cohere Dashboard (Secret) |
 | `RERANK_MODEL` | `rerank-v3.5` | |
 | `GROQ_API_KEY` | `your-groq-api-key` | From Groq Console (Secret) |
-| `LLM_MODEL` | `llama-3.3-70b-versatile` | |
+| `LLM_MODEL` | `openai/gpt-oss-20b` | |
 | `BACKEND_HOST` | `0.0.0.0` | |
 | `BACKEND_PORT` | `8000` | Render sets `$PORT` automatically |
 | `FRONTEND_URL` | `https://your-frontend.vercel.app` | **Update after Vercel deploy** |
 | `CHUNK_SIZE` | `1000` | |
 | `CHUNK_OVERLAP` | `150` | |
 | `TOP_K_RETRIEVAL` | `20` | |
-| `TOP_K_RERANK` | `8` | |
+| `TOP_K_RERANK` | `12` | |
 
 > ⚠️ **Important**: Mark all API keys as **Secret** in Render (lock icon).
 
@@ -195,7 +196,7 @@ The backend will connect automatically on first request. Check Render logs for:
 ```
 Starting Mini RAG Backend on 0.0.0.0:10000
 Qdrant Collection: mini_rag_documents
-Embedding Model: gemini-embedding-exp-03-07 (768 dims)
+Embedding Model: models/gemini-embedding-001 (768 dims)
 ```
 
 ---
@@ -210,19 +211,19 @@ Embedding Model: gemini-embedding-exp-03-07 (768 dims)
 | `QDRANT_API_KEY` | ✅ | Qdrant Cloud Dashboard |
 | `QDRANT_COLLECTION_NAME` | ❌ (default) | `mini_rag_documents` |
 | `GEMINI_API_KEY` | ✅ | Google AI Studio |
-| `EMBEDDING_MODEL` | ❌ (default) | `gemini-embedding-exp-03-07` |
+| `EMBEDDING_MODEL` | ❌ (default) | `models/gemini-embedding-001` |
 | `EMBEDDING_DIM` | ❌ (default) | `768` |
 | `COHERE_API_KEY` | ✅ | Cohere Dashboard |
 | `RERANK_MODEL` | ❌ (default) | `rerank-v3.5` |
 | `GROQ_API_KEY` | ✅ | Groq Console |
-| `LLM_MODEL` | ❌ (default) | `llama-3.3-70b-versatile` |
+| `LLM_MODEL` | ❌ (default) | `openai/gpt-oss-20b` |
 | `BACKEND_HOST` | ❌ (default) | `0.0.0.0` |
 | `BACKEND_PORT` | ❌ (default) | Render sets `$PORT` |
 | `FRONTEND_URL` | ✅ | Vercel URL |
 | `CHUNK_SIZE` | ❌ (default) | `1000` |
 | `CHUNK_OVERLAP` | ❌ (default) | `150` |
 | `TOP_K_RETRIEVAL` | ❌ (default) | `20` |
-| `TOP_K_RERANK` | ❌ (default) | `8` |
+| `TOP_K_RERANK` | ❌ (default) | `12` |
 
 ### B. Vercel Frontend Variables
 

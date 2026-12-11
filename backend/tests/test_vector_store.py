@@ -15,6 +15,16 @@ pytestmark = pytest.mark.skipif(
 class TestVectorStore:
     """Tests for the VectorStore."""
 
+    def test_point_id_is_valid_and_deterministic(self):
+        from app.services.vector_store import VectorStore
+
+        chunk_id = "doc123_chunk_0"
+        point_id = VectorStore._point_id(chunk_id)
+
+        assert str(uuid.UUID(point_id)) == point_id
+        assert VectorStore._point_id(chunk_id) == point_id
+        assert point_id != chunk_id
+
     @pytest.fixture
     def test_document_id(self):
         return f"test_doc_{uuid.uuid4().hex[:8]}"

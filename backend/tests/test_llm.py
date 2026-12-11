@@ -82,6 +82,41 @@ class TestLLM:
         assert "provider" in config
         assert config["provider"] == "Groq"
 
+    def test_context_is_limited_to_input_token_budget(self, sample_reranked_chunks):
+        import tiktoken
+        from app.services.llm import MAX_INPUT_TOKENS, SYSTEM_PROMPT, llm_service
+
+        long_chunks = [
+            chunk.model_copy(update={"text": "Policy details. " * 1000})
+            for chunk in sample_reranked_chunks
+        ]
+        query = "Summarize the document"
+
+        context, included_chunks = llm_service._format_context(query, long_chunks)
+        prompt = SYSTEM_PROMPT.format(context_str=context)
+        encoding = tiktoken.get_encoding("cl100k_base")
+        input_tokens = len(encoding.encode(prompt)) + len(encoding.encode(query))
+
+        assert input_tokens <= MAX_INPUT_TOKENS
+        assert len(included_chunks) == len(long_chunks)
+
+    def test_context_budget_keeps_later_ranked_chunks(self, sample_reranked_chunks):
+        from app.services.llm import llm_service
+
+        long_chunks = [
+            sample_reranked_chunks[index % len(sample_reranked_chunks)].model_copy(
+                update={"text": f"PERSON_MARKER_{index} " + "Policy details. " * 1000}
+            )
+            for index in range(12)
+        ]
+
+        context, included_chunks = llm_service._format_context(
+            "Who are the main people mentioned?", long_chunks
+        )
+
+        assert len(included_chunks) == 12
+        assert "PERSON_MARKER_9" in context
+
     @pytest.mark.asyncio
     async def test_generate_answer_empty_context(self):
         """Test answer generation with empty context."""
@@ -146,7 +181,7 @@ class TestLLM:
         assert response.token_usage["total_tokens"] > 0
         assert response.cost_estimate_usd >= 0
         assert response.reranker_used is True
-        assert response.llm_model == "llama-3.3-70b-versatile"
+        assert response.llm_model == "openai/gpt-oss-20b"
         assert response.no_answer is False
         assert len(response.citations) > 0
         assert len(response.reranked_chunks) == 3

@@ -59,5 +59,5 @@ class TestEmbeddings:
         config = embedding_service.get_config()
 
         assert config["provider"] == "Google Gemini"
-        assert config["model"] == "models/gemini-embedding-exp-03-07"
+        assert config["model"] == "models/gemini-embedding-001"
         assert config["dimension"] == 768

@@ -9,6 +9,16 @@ from unittest.mock import AsyncMock, patch, MagicMock
 class TestReranker:
     """Tests for the Reranker."""
 
+    def test_reranker_initializes_with_cohere_client(self, monkeypatch):
+        from app.services.reranker import Reranker
+
+        monkeypatch.setattr("app.services.reranker.settings.cohere_api_key", "test-key")
+        monkeypatch.setattr("app.services.reranker.cohere.Client", lambda **kwargs: object())
+
+        instance = Reranker()
+
+        assert instance.is_available() is True
+
     @pytest.fixture
     def sample_chunks(self):
         """Create sample retrieved chunks for testing."""

@@ -19,10 +19,12 @@ services:
         sync: false
       - key: QDRANT_COLLECTION_NAME
         value: mini_rag_documents
+      - key: PYTHON_VERSION
+        value: 3.12.16
       - key: GEMINI_API_KEY
         sync: false
       - key: EMBEDDING_MODEL
-        value: gemini-embedding-exp-03-07
+        value: models/gemini-embedding-001
       - key: EMBEDDING_DIM
         value: 768
       - key: COHERE_API_KEY
@@ -32,7 +34,7 @@ services:
       - key: GROQ_API_KEY
         sync: false
       - key: LLM_MODEL
-        value: llama-3.3-70b-versatile
+        value: openai/gpt-oss-20b
       - key: BACKEND_HOST
         value: 0.0.0.0
       - key: BACKEND_PORT
@@ -46,4 +48,4 @@ services:
       - key: TOP_K_RETRIEVAL
         value: 20
       - key: TOP_K_RERANK
-        value: 8
+        value: 12

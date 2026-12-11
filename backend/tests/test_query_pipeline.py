@@ -103,7 +103,7 @@ class TestQueryPipeline:
         assert len(response.citations) > 0
         assert response.retrieval_count > 0
         assert response.reranker_used == reranker_used
-        assert response.llm_model == "llama-3.3-70b-versatile"
+        assert response.llm_model == "openai/gpt-oss-20b"
         assert response.processing_time_ms > 0
         assert response.token_usage["total_tokens"] > 0
 
