@@ -2,7 +2,7 @@
 Qdrant Cloud vector store operations: upsert, search, delete.
 """
 import uuid
-import logging
+from threading import Lock
 from typing import List, Optional, Dict, Any
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
@@ -17,8 +17,6 @@ from qdrant_client.http.exceptions import UnexpectedResponse
 
 from app.config import settings
 from app.models import DocumentChunk, ChunkMetadata, RetrievedChunk
-
-logger = logging.getLogger(__name__)
 
 
 class VectorStoreError(Exception):
@@ -40,31 +38,39 @@ class VectorStore:
             api_key=settings.qdrant_api_key,
         )
         self.collection_name = settings.qdrant_collection_name
-        self._ensure_collection()
+        self._collection_initialized = False
+        self._collection_lock = Lock()
 
     def _ensure_collection(self):
         """Create collection if it doesn't exist."""
-        try:
-            self.client.get_collection(self.collection_name)
-        except UnexpectedResponse:
+        if self._collection_initialized:
+            return
+
+        with self._collection_lock:
+            if self._collection_initialized:
+                return
+
             try:
-                self.client.create_collection(
-                    collection_name=self.collection_name,
-                    vectors_config=VectorParams(
-                        size=settings.embedding_dim,
-                        distance=Distance.COSINE,
-                    ),
-                )
+                self.client.get_collection(self.collection_name)
+            except UnexpectedResponse:
+                try:
+                    self.client.create_collection(
+                        collection_name=self.collection_name,
+                        vectors_config=VectorParams(
+                            size=settings.embedding_dim,
+                            distance=Distance.COSINE,
+                        ),
+                    )
+                except Exception as exc:
+                    raise VectorStoreError(
+                        f"Failed to create Qdrant collection {self.collection_name}"
+                    ) from exc
             except Exception as exc:
-                logger.warning(
-                    "Qdrant collection initialization failed (%s)",
-                    type(exc).__name__,
-                )
-        except Exception as exc:
-            logger.warning(
-                "Qdrant connection unavailable during initialization (%s)",
-                type(exc).__name__,
-            )
+                raise VectorStoreError(
+                    f"Failed to connect to Qdrant collection {self.collection_name}"
+                ) from exc
+
+            self._collection_initialized = True
 
     def upsert_chunks(self, chunks: List[DocumentChunk]) -> int:
         """
@@ -75,6 +81,7 @@ class VectorStore:
         if not chunks:
             return 0
 
+        self._ensure_collection()
         points = []
         for chunk in chunks:
             if not chunk.embedding:
@@ -117,6 +124,8 @@ class VectorStore:
         Vector search with optional document filtering.
         Returns retrieved chunks with vector scores.
         """
+        self._ensure_collection()
+
         # Build filter for document_ids if provided
         query_filter = None
         if document_ids:
@@ -159,6 +168,7 @@ class VectorStore:
     def delete_document(self, document_id: str) -> bool:
         """Delete all chunks for a document."""
         try:
+            self._ensure_collection()
             self.client.delete(
                 collection_name=self.collection_name,
                 points_selector=Filter(
@@ -177,6 +187,7 @@ class VectorStore:
     def get_collection_info(self) -> Dict[str, Any]:
         """Get collection statistics."""
         try:
+            self._ensure_collection()
             info = self.client.get_collection(self.collection_name)
             return {
                 "name": self.collection_name,
@@ -198,6 +209,7 @@ class VectorStore:
     def count_document_chunks(self, document_id: str) -> int:
         """Count chunks for a specific document."""
         try:
+            self._ensure_collection()
             result = self.client.count(
                 collection_name=self.collection_name,
                 count_filter=Filter(

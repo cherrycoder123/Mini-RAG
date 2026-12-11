@@ -5,7 +5,8 @@ services:
   - type: web
     name: mini-rag-backend
     runtime: python
-    repo: https://github.com/YOUR_USERNAME/mini-rag
+    repo: https://github.com/cherrycoder123/Mini-RAG
+    branch: main
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
