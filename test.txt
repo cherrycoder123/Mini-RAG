@@ -1,0 +1,2 @@
+# Mini RAG
+Production-minded Mini RAG application.

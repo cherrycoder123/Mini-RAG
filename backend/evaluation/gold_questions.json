@@ -1,0 +1,51 @@
+{
+  "document_title": "Acme Corporation Employee Handbook",
+  "document_sections": [
+    "Remote Work Policy",
+    "Refund Policy",
+    "Leadership",
+    "Q3 2024 Financial Results"
+  ],
+  "questions": [
+    {
+      "id": 1,
+      "type": "direct_factual",
+      "question": "What is the company's refund policy?",
+      "expected_answer": "Customers may request a full refund within 30 days of purchase. Refunds are processed within 5-7 business days to the original payment method. Items must be in original condition with receipt.",
+      "supporting_section": "Refund Policy",
+      "answerable": true
+    },
+    {
+      "id": 2,
+      "type": "multi_section",
+      "question": "Summarize the key points from the Remote Work Policy and Refund Policy sections.",
+      "expected_answer": "Remote Work Policy: Employees may work remotely up to 2 days per week (Tuesday and Thursday), with other days requiring office presence. Exceptions need manager approval. Refund Policy: Full refunds within 30 days of purchase, processed in 5-7 business days to original payment method, items must be in original condition with receipt.",
+      "supporting_sections": ["Remote Work Policy", "Refund Policy"],
+      "answerable": true
+    },
+    {
+      "id": 3,
+      "type": "specific_detail",
+      "question": "Who serves as the Chief Executive Officer and since when?",
+      "expected_answer": "Jane Smith serves as Chief Executive Officer since 2021.",
+      "supporting_section": "Leadership",
+      "answerable": true
+    },
+    {
+      "id": 4,
+      "type": "not_present",
+      "question": "When is the next board meeting scheduled?",
+      "expected_answer": "I couldn't find enough information in the uploaded documents to answer this question.",
+      "supporting_section": "Not present in document",
+      "answerable": false
+    },
+    {
+      "id": 5,
+      "type": "ambiguous",
+      "question": "What is the company's policy on sick leave?",
+      "expected_answer": "I couldn't find enough information in the uploaded documents to answer this question.",
+      "supporting_section": "Not present in document",
+      "answerable": false
+    }
+  ]
+}

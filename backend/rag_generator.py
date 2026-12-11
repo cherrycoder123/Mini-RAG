@@ -1,0 +1,171 @@
+"""
+RAG Generator: Groq LLM integration, grounded answer generation, inline citations.
+"""
+import time
+from typing import List, Dict, Any, Tuple
+from groq import Groq
+
+from config import settings
+from models import RetrievedChunk, Citation, AnswerResponse
+
+
+# Pricing per 1M tokens (Groq LLaMA 3.3 70B)
+COST_PER_1M_INPUT_TOKENS = 0.59
+COST_PER_1M_OUTPUT_TOKENS = 0.79
+
+
+SYSTEM_PROMPT = """You are a precise, document-grounded AI assistant.
+Your task is to answer the user's question using ONLY the provided document chunks below.
+
+GUIDELINES:
+1. Base your answer STRICTLY on the retrieved context chunks provided.
+2. If the context does not contain enough information to answer the question, respond with:
+   "I cannot answer this question based on the provided documents as the necessary information is missing."
+3. Include inline numerical citations like [1], [2] immediately following claims derived from context chunks.
+4. Each citation number [N] must map to the corresponding chunk in the context list (1-indexed).
+5. Never fabricate answers, facts, or citations.
+6. Be concise, direct, and factual. Do not refer to "the context chunks" directly in your prose; present facts naturally.
+
+CONTEXT CHUNKS:
+{context_str}
+"""
+
+
+class RAGGenerator:
+    """Handles LLM answer generation with grounded citations."""
+
+    def __init__(self):
+        self.client = Groq(api_key=settings.groq_api_key)
+        self.model = settings.llm_model
+
+    def _format_context(self, chunks: List[RetrievedChunk]) -> str:
+        """Format retrieved chunks into numbered context blocks for prompt."""
+        formatted = []
+        for idx, chunk in enumerate(chunks, 1):
+            source_info = f"Source: {chunk.metadata.title} (Position {chunk.metadata.position})"
+            formatted.append(f"[{idx}] {source_info}\n{chunk.text}")
+        return "\n\n".join(formatted)
+
+    def _extract_citations(
+        self, answer: str, chunks: List[RetrievedChunk]
+    ) -> List[Citation]:
+        """Extract citations used in the answer."""
+        import re
+
+        citations = []
+        # Find all [N] references
+        matches = re.findall(r"\[(\d+)\]", answer)
+        seen_indices = set()
+
+        for match_str in matches:
+            idx = int(match_str)
+            if idx in seen_indices:
+                continue
+            seen_indices.add(idx)
+
+            if 1 <= idx <= len(chunks):
+                chunk = chunks[idx - 1]
+                snippet = chunk.text[:200] + "..." if len(chunk.text) > 200 else chunk.text
+                citations.append(Citation(
+                    index=idx,
+                    chunk_id=chunk.chunk_id,
+                    document_id=chunk.document_id,
+                    snippet=snippet,
+                    title=chunk.metadata.title,
+                ))
+
+        return citations
+
+    def _calculate_cost(self, input_tokens: int, output_tokens: int) -> float:
+        """Calculate estimated cost in USD."""
+        input_cost = (input_tokens / 1_000_000) * COST_PER_1M_INPUT_TOKENS
+        output_cost = (output_tokens / 1_000_000) * COST_PER_1M_OUTPUT_TOKENS
+        return round(input_cost + output_cost, 6)
+
+    def generate_answer(
+        self,
+        query: str,
+        retrieved_chunks: List[RetrievedChunk],
+        reranked_chunks: List[RetrievedChunk],
+        retrieval_time_ms: float,
+        rerank_time_ms: float,
+    ) -> AnswerResponse:
+        """
+        Generate grounded answer using reranked chunks context.
+        """
+        start_time = time.perf_counter()
+
+        # Handle empty context
+        if not reranked_chunks:
+            return AnswerResponse(
+                answer="I cannot answer this question because no relevant document chunks were found.",
+                citations=[],
+                source_snippets=[],
+                retrieved_chunks=[],
+                reranked_chunks=[],
+                processing_time_ms=(time.perf_counter() - start_time) * 1000,
+                token_usage={"input_tokens": 0, "output_tokens": 0, "total_tokens": 0},
+                cost_estimate_usd=0.0,
+            )
+
+        # Format context
+        context_str = self._format_context(reranked_chunks)
+        system_prompt = SYSTEM_PROMPT.format(context_str=context_str)
+
+        # Call Groq LLM
+        response = self.client.chat.completions.create(
+            model=self.model,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": query},
+            ],
+            temperature=0.1,
+            max_tokens=1000,
+        )
+
+        answer_text = response.choices[0].message.content
+        usage = response.usage
+
+        # Token usage breakdown
+        token_usage = {
+            "input_tokens": usage.prompt_tokens,
+            "output_tokens": usage.completion_tokens,
+            "total_tokens": usage.total_tokens,
+        }
+
+        # Calculate cost estimate
+        cost = self._calculate_cost(usage.prompt_tokens, usage.completion_tokens)
+
+        # Extract citations
+        citations = self._extract_citations(answer_text, reranked_chunks)
+
+        # Build source snippets list
+        source_snippets = [
+            {
+                "index": idx + 1,
+                "title": chunk.metadata.title,
+                "chunk_id": chunk.chunk_id,
+                "document_id": chunk.document_id,
+                "text": chunk.text,
+                "rerank_score": chunk.rerank_score,
+                "vector_score": chunk.vector_score,
+            }
+            for idx, chunk in enumerate(reranked_chunks)
+        ]
+
+        total_time_ms = ((time.perf_counter() - start_time) * 1000) + retrieval_time_ms + rerank_time_ms
+
+        return AnswerResponse(
+            answer=answer_text,
+            citations=citations,
+            source_snippets=source_snippets,
+            retrieved_chunks=retrieved_chunks,
+            reranked_chunks=reranked_chunks,
+            processing_time_ms=round(total_time_ms, 2),
+            token_usage=token_usage,
+            cost_estimate_usd=cost,
+        )
+
+
+# Singleton instance
+rag_generator = RAGGenerator()

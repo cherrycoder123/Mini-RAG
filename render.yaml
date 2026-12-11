@@ -1,0 +1,49 @@
+# Render deployment configuration for Mini RAG Backend
+# This file can be used with `render deploy` or as reference for manual setup
+
+services:
+  - type: web
+    name: mini-rag-backend
+    runtime: python
+    repo: https://github.com/YOUR_USERNAME/mini-rag
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    autoDeploy: true
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: QDRANT_COLLECTION_NAME
+        value: mini_rag_documents
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: EMBEDDING_MODEL
+        value: gemini-embedding-exp-03-07
+      - key: EMBEDDING_DIM
+        value: 768
+      - key: COHERE_API_KEY
+        sync: false
+      - key: RERANK_MODEL
+        value: rerank-v3.5
+      - key: GROQ_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        value: llama-3.3-70b-versatile
+      - key: BACKEND_HOST
+        value: 0.0.0.0
+      - key: BACKEND_PORT
+        value: 8000
+      - key: FRONTEND_URL
+        sync: false
+      - key: CHUNK_SIZE
+        value: 1000
+      - key: CHUNK_OVERLAP
+        value: 150
+      - key: TOP_K_RETRIEVAL
+        value: 20
+      - key: TOP_K_RERANK
+        value: 8
