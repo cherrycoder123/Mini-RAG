@@ -1,6 +1,6 @@
 # Mini RAG — Production-Minded Retrieval-Augmented Generation Application
 
-A complete, production-ready Mini RAG (Retrieval-Augmented Generation) application built for AI Engineer Internship assessment. Features a modern Next.js frontend, FastAPI backend, Qdrant Cloud vector database, Google Gemini embeddings, Cohere reranking, and Groq LLM inference.
+A complete, production-ready Mini RAG (Retrieval-Augmented Generation) application built for AI Engineer Internship assessment. Features a modern Next.js frontend, FastAPI backend, Milvus/Zilliz vector database, Google Gemini embeddings, Cohere reranking, and Groq LLM inference.
 
 ## 🎯 Project Overview
 
@@ -20,7 +20,7 @@ This application enables users to:
 
 ┌──────────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
 │   FRONTEND   │     │   BACKEND    │     │  VECTOR DB   │     │   PROVIDERS  │
-│  (Next.js)   │◄───►│  (FastAPI)   │◄───►│  (Qdrant)    │     │              │
+│  (Next.js)   │◄───►│  (FastAPI)   │◄───►│  (Milvus)    │     │              │
 └──────────────┘     └──────────────┘     └──────────────┘     └──────────────┘
                            │                    │                    │
                            ▼                    ▼                    ▼
@@ -70,7 +70,7 @@ This application enables users to:
 | **Backend** | FastAPI | 0.115.x |
 | **Backend** | Uvicorn | 0.32.x |
 | **Backend** | Python | 3.10+ |
-| **Vector DB** | Qdrant Cloud | 1.12.x |
+| **Vector DB** | Milvus / Zilliz Cloud | PyMilvus 2.6.17 |
 | **Embeddings** | Google Gemini | gemini-embedding-001 |
 | **Reranker** | Cohere Rerank | rerank-v3.5 |
 | **LLM** | Groq Cloud | openai/gpt-oss-20b |
@@ -103,7 +103,7 @@ mini-rag/
 │   │   │   ├── document_processor.py  # PDF/text extraction & chunking
 │   │   │   ├── chunking.py           # Token-based chunking service
 │   │   │   ├── embeddings.py         # Gemini embedding service
-│   │   │   ├── vector_store.py       # Qdrant Cloud operations
+│   │   │   ├── vector_store.py       # Milvus / Zilliz operations
 │   │   │   ├── retriever.py          # Vector search retrieval
 │   │   │   ├── reranker.py           # Cohere reranking
 │   │   │   └── llm.py                # Groq LLM answer generation
@@ -137,7 +137,7 @@ mini-rag/
 - Node.js 18+ and npm
 - Python 3.10+
 - Git
-- API keys for: Qdrant Cloud, Google Gemini, Cohere, Groq
+- API keys for: Milvus/Zilliz Cloud, Google Gemini, Cohere, Groq
 
 ### 1. Clone Repository
 
@@ -198,9 +198,9 @@ Create `.env` in the backend directory (see `.env.example`):
 
 | Variable | Description | Required |
 |----------|-------------|----------|
-| `QDRANT_URL` | Qdrant Cloud cluster URL (e.g., `https://xyz.qdrant.tech`) | ✅ |
-| `QDRANT_API_KEY` | Qdrant API key | ✅ |
-| `QDRANT_COLLECTION_NAME` | Collection name (default: `mini_rag_documents`) | ❌ |
+| `MILVUS_URI` | Milvus/Zilliz cluster URI | ✅ |
+| `MILVUS_API_KEY` | Milvus/Zilliz API key | ✅ |
+| `MILVUS_COLLECTION_NAME` | Collection name (default: `mini_rag_documents`) | ❌ |
 | `GEMINI_API_KEY` | Google Gemini API key | ✅ |
 | `EMBEDDING_MODEL` | Embedding model (default: `models/gemini-embedding-001`) | ❌ |
 | `EMBEDDING_DIMENSION` | Embedding dimensionality (default: `768`) | ❌ |
@@ -229,7 +229,7 @@ Create `.env` in the backend directory (see `.env.example`):
 
 | Setting | Value |
 |---------|-------|
-| **Provider** | Qdrant Cloud (hosted) |
+| **Provider** | Milvus / Zilliz Cloud (hosted) |
 | **Collection Name** | `mini_rag_documents` |
 | **Vector Dimensions** | 768 |
 | **Distance Metric** | Cosine Similarity |
@@ -249,8 +249,8 @@ The application uses **upsert** (update + insert) strategy for document chunks:
 
 | Parameter | Value | Description |
 |-----------|-------|-------------|
-| **Top-K Retrieval** | 20 | Initial vector search results from Qdrant |
-| **Search Method** | Cosine similarity | Dense vector search in Qdrant Cloud |
+| **Top-K Retrieval** | 20 | Initial vector search results from Milvus |
+| **Search Method** | Cosine similarity | Dense vector search in Milvus |
 | **Filtering** | Optional | By document_id(s) if specified |
 | **Query Embedding** | Same as ingestion | Uses `retrieval_query` task type |
 | **Total Chunks Searched** | All indexed | Reports collection point count |
@@ -258,7 +258,7 @@ The application uses **upsert** (update + insert) strategy for document chunks:
 ### Retrieval Flow
 1. User submits question via `POST /api/query`
 2. Generate query embedding using same model as ingestion (`gemini-embedding-001`, task_type=`retrieval_query`)
-3. Search Qdrant Cloud for Top-K=20 most similar chunks
+3. Search Milvus for Top-K=20 most similar chunks
 4. Optionally filter by `document_ids` array
 5. Return chunks with vector similarity scores, text, and metadata
 
@@ -407,7 +407,7 @@ When the context does not contain sufficient information:
 
 | Provider | Free Tier Limits |
 |----------|------------------|
-| **Qdrant Cloud** | 1GB storage, 1M vectors |
+| **Zilliz Cloud** | Free tier and limits depend on current plan |
 | **Google Gemini** | 1,500 req/min embeddings |
 | **Cohere** | 100 req/min rerank |
 | **Groq** | 30 req/min, 6,000 tokens/min |
@@ -454,15 +454,15 @@ When the context does not contain sufficient information:
 1. Connect GitHub repo to Vercel
 2. Framework preset: **Next.js**
 3. Root directory: `frontend`
-4. Add environment variable: `NEXT_PUBLIC_API_URL=https://your-backend.onrender.com`
+4. Add environment variable: `NEXT_PUBLIC_API_BASE_URL=https://your-backend.onrender.com`
 5. Deploy — auto-generates `https://your-app.vercel.app`
 
-### Qdrant Cloud
+### Milvus / Zilliz Cloud
 
-1. Sign up at https://cloud.qdrant.io
-2. Create cluster (free tier: 1GB)
-3. Get URL and API key from dashboard
-4. Add to backend `.env`
+1. Create a Milvus or Zilliz Cloud cluster.
+2. Copy the cluster URI and API key from its dashboard.
+3. Set `MILVUS_URI` and `MILVUS_API_KEY` in the backend environment.
+4. The `mini_rag_documents` collection is created on the first vector operation.
 
 ## 📡 API Response Format
 

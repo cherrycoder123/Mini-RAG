@@ -3,7 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Mini RAG — AI Document Assistant',
-  description: 'Production-minded RAG application with Qdrant, Gemini, Cohere, and Groq',
+  description: 'Production-minded RAG application with Milvus, Gemini, Cohere, and Groq',
 };
 
 export default function RootLayout({

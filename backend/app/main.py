@@ -19,7 +19,7 @@ async def lifespan(app: FastAPI):
     """Application lifespan handler."""
     # Startup
     print(f"Starting Mini RAG Backend on {settings.backend_host}:{settings.backend_port}")
-    print(f"Qdrant Collection: {settings.qdrant_collection_name}")
+    print(f"Milvus Collection: {settings.milvus_collection_name}")
     print(f"Embedding Model: {settings.embedding_model} ({settings.embedding_dim} dims)")
     print(f"Rerank Model: {settings.rerank_model}")
     print(f"LLM Model: {settings.llm_model}")
@@ -30,7 +30,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Mini RAG API",
-    description="Production-minded Retrieval-Augmented Generation API with Qdrant, Gemini, Cohere, and Groq",
+    description="Production-minded Retrieval-Augmented Generation API with Milvus, Gemini, Cohere, and Groq",
     version="1.0.0",
     lifespan=lifespan,
 )

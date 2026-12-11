@@ -14,11 +14,11 @@ services:
     plan: free
     healthCheckPath: /api/health
     envVars:
-      - key: QDRANT_URL
+      - key: MILVUS_URI
         sync: false
-      - key: QDRANT_API_KEY
+      - key: MILVUS_API_KEY
         sync: false
-      - key: QDRANT_COLLECTION_NAME
+      - key: MILVUS_COLLECTION_NAME
         value: mini_rag_documents
       - key: PYTHON_VERSION
         value: 3.12.16

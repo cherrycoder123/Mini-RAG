@@ -18,7 +18,7 @@ async def answer_question(request: Request, payload: QuestionRequest):
     """
     Complete RAG Pipeline:
     1. Query embedding
-    2. Top-K retrieval from Qdrant
+    2. Top-K retrieval from Milvus
     3. Cohere Reranking (with fallback to vector score sorting)
     4. Context construction
     5. Groq LLM grounded answer generation
@@ -105,7 +105,7 @@ async def query_config():
     return {
         "retrieval": {
             "top_k": 20,
-            "provider": "Qdrant Cloud",
+            "provider": "Milvus",
             "distance_metric": "cosine",
         },
         "reranker": reranker.get_config(),

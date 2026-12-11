@@ -303,7 +303,7 @@ async def run_all_edge_case_tests():
     print("MINI RAG - EDGE CASE TESTS")
     print("=" * 70)
 
-    required = ['QDRANT_URL', 'QDRANT_API_KEY', 'GEMINI_API_KEY', 'COHERE_API_KEY', 'GROQ_API_KEY']
+    required = ['MILVUS_URI', 'MILVUS_API_KEY', 'GEMINI_API_KEY', 'COHERE_API_KEY', 'GROQ_API_KEY']
     missing = [v for v in required if not os.getenv(v)]
     if missing:
         print(f"❌ Missing required env vars: {', '.join(missing)}")

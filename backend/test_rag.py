@@ -18,7 +18,7 @@ async def test_pipeline():
     print("=" * 60)
 
     # Check required env vars
-    required = ['QDRANT_URL', 'QDRANT_API_KEY', 'GEMINI_API_KEY', 'COHERE_API_KEY', 'GROQ_API_KEY']
+    required = ['MILVUS_URI', 'MILVUS_API_KEY', 'GEMINI_API_KEY', 'COHERE_API_KEY', 'GROQ_API_KEY']
     missing = [v for v in required if not os.getenv(v)]
     if missing:
         print(f"❌ Missing required env vars: {', '.join(missing)}")
@@ -36,15 +36,15 @@ async def test_pipeline():
     from app.services.reranker import reranker
     from app.services.llm import llm_service
 
-    # Test 1: Qdrant connection
-    print("\n📡 Test 1: Qdrant Connection")
+    # Test 1: Milvus connection
+    print("\n📡 Test 1: Milvus Connection")
     try:
         ok = vector_store.health_check()
-        print(f"   Qdrant connected: {ok}")
+        print(f"   Milvus connected: {ok}")
         info = vector_store.get_collection_info()
         print(f"   Collection: {info['name']} | Points: {info['points_count']}")
     except Exception as e:
-        print(f"   ❌ Qdrant error: {e}")
+        print(f"   ❌ Milvus error: {e}")
         return False
 
     # Test 2: Document processing
@@ -88,7 +88,7 @@ async def test_pipeline():
             chunk.embedding = embedding
 
         upserted = vector_store.upsert_chunks(chunks)
-        print(f"   Upserted {upserted} chunks to Qdrant")
+        print(f"   Upserted {upserted} chunks to Milvus")
 
         doc_id = chunks[0].metadata.document_id
         print(f"   Document ID: {doc_id}")

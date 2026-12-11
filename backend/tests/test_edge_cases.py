@@ -68,16 +68,20 @@ class TestEdgeCases:
             assert len(chunk_text) > 0
             assert meta.chunk_index >= 0
 
-    def test_vector_store_health_check(self):
+    def test_vector_store_health_check(self, monkeypatch):
         """Test an unavailable vector store reports an unhealthy status."""
-        from app.services.vector_store import vector_store
+        from app.services import vector_store as vector_store_module
 
-        with patch.object(
-            vector_store.client,
-            "get_collections",
-            side_effect=RuntimeError("Qdrant unavailable"),
-        ):
-            assert vector_store.health_check() is False
+        class UnavailableMilvusClient:
+            def list_collections(self):
+                raise RuntimeError("Milvus unavailable")
+
+        monkeypatch.setattr(
+            vector_store_module.vector_store,
+            "_client",
+            UnavailableMilvusClient(),
+        )
+        assert vector_store_module.vector_store.health_check() is False
 
     @pytest.mark.asyncio
     async def test_reranker_empty_chunks(self):

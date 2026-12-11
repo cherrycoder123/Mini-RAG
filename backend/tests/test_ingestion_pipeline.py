@@ -6,7 +6,7 @@ import os
 
 # Skip if required API keys not set
 pytestmark = pytest.mark.skipif(
-    not os.getenv("GEMINI_API_KEY") or not os.getenv("QDRANT_URL") or not os.getenv("QDRANT_API_KEY"),
+    not os.getenv("GEMINI_API_KEY") or not os.getenv("MILVUS_URI") or not os.getenv("MILVUS_API_KEY"),
     reason="Required API keys not set"
 )
 
@@ -66,7 +66,7 @@ class TestIngestionPipeline:
         for chunk, embedding in zip(chunks, embeddings):
             chunk.embedding = embedding
 
-        # Step 4: Upsert to Qdrant
+        # Step 4: Upsert to Milvus
         upserted_count = vector_store.upsert_chunks(chunks)
 
         assert upserted_count == len(chunks)

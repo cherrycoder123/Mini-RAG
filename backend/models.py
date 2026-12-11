@@ -112,7 +112,7 @@ class HealthResponse(BaseModel):
     """Health check response."""
     status: str
     version: str
-    qdrant_connected: bool
+    milvus_connected: bool
     timestamp: datetime = Field(default_factory=datetime.utcnow)
 
 

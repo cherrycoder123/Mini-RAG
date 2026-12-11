@@ -26,7 +26,7 @@ from rag_generator import rag_generator
 
 app = FastAPI(
     title="Mini RAG API",
-    description="Production-minded Retrieval-Augmented Generation API with Qdrant, Gemini, Cohere, and Groq",
+    description="Production-minded Retrieval-Augmented Generation API with Milvus, Gemini, Cohere, and Groq",
     version="1.0.0",
 )
 
@@ -43,11 +43,11 @@ app.add_middleware(
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
 async def health_check():
     """Health check endpoint to verify system status."""
-    qdrant_ok = vector_store.health_check()
+    milvus_ok = vector_store.health_check()
     return HealthResponse(
-        status="healthy" if qdrant_ok else "degraded",
+        status="healthy" if milvus_ok else "degraded",
         version="1.0.0",
-        qdrant_connected=qdrant_ok,
+        milvus_connected=milvus_ok,
     )
 
 
@@ -71,7 +71,7 @@ async def upload_text_document(request: UploadDocumentRequest):
             title=request.title,
             chunks_created=upserted_count,
             status="success",
-            message=f"Successfully processed document into {upserted_count} chunks and upserted to Qdrant Cloud.",
+            message=f"Successfully processed document into {upserted_count} chunks and upserted to Milvus.",
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -94,7 +94,7 @@ async def upload_pdf_document(request: UploadPDFRequest):
             title=request.title,
             chunks_created=upserted_count,
             status="success",
-            message=f"Successfully extracted PDF text, created {upserted_count} chunks, and upserted to Qdrant Cloud.",
+            message=f"Successfully extracted PDF text, created {upserted_count} chunks, and upserted to Milvus.",
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -128,7 +128,7 @@ async def answer_question(request: QuestionRequest):
 
 @app.get("/api/collection/info", tags=["Metadata"])
 async def get_collection_info():
-    """Get collection details and chunk stats from Qdrant Cloud."""
+    """Get collection details and chunk stats from Milvus."""
     try:
         return vector_store.get_collection_info()
     except Exception as e:

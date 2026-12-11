@@ -93,7 +93,7 @@ export interface AnswerResponse {
 export interface HealthResponse {
   status: string;
   service: string;
-  qdrant_connected: boolean;
+  milvus_connected: boolean;
   timestamp: string;
 }
 

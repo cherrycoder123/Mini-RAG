@@ -112,7 +112,7 @@ Customer Count: 1,240 (up 8% YoY)
     for chunk, embedding in zip(chunks, embeddings):
         chunk.embedding = embedding
 
-    # Upsert to Qdrant
+    # Upsert to Milvus
     upserted = vector_store.upsert_chunks(chunks)
     doc_id = chunks[0].metadata.document_id
     print(f"   ✅ Created {len(chunks)} chunks, upserted {upserted}, doc_id: {doc_id}")
@@ -260,7 +260,7 @@ async def run_evaluation():
     print("=" * 70)
 
     # Check required env vars
-    required = ['QDRANT_URL', 'QDRANT_API_KEY', 'GEMINI_API_KEY', 'COHERE_API_KEY', 'GROQ_API_KEY']
+    required = ['MILVUS_URI', 'MILVUS_API_KEY', 'GEMINI_API_KEY', 'COHERE_API_KEY', 'GROQ_API_KEY']
     missing = [v for v in required if not os.getenv(v)]
     if missing:
         print(f"❌ Missing required env vars: {', '.join(missing)}")

@@ -1,29 +1,19 @@
-"""
-Tests for vector store (Qdrant Cloud).
-"""
+"""Integration tests for the Milvus vector store."""
 import pytest
 import os
 import uuid
 
 # Skip if no API keys
 pytestmark = pytest.mark.skipif(
-    not os.getenv("QDRANT_URL") or not os.getenv("QDRANT_API_KEY"),
-    reason="Qdrant credentials not set"
+    os.getenv("RUN_MILVUS_INTEGRATION_TESTS") != "1"
+    or not os.getenv("MILVUS_URI")
+    or not os.getenv("MILVUS_API_KEY"),
+    reason="Set RUN_MILVUS_INTEGRATION_TESTS=1 and provide Milvus credentials"
 )
 
 
 class TestVectorStore:
     """Tests for the VectorStore."""
-
-    def test_point_id_is_valid_and_deterministic(self):
-        from app.services.vector_store import VectorStore
-
-        chunk_id = "doc123_chunk_0"
-        point_id = VectorStore._point_id(chunk_id)
-
-        assert str(uuid.UUID(point_id)) == point_id
-        assert VectorStore._point_id(chunk_id) == point_id
-        assert point_id != chunk_id
 
     @pytest.fixture
     def test_document_id(self):
@@ -64,7 +54,7 @@ class TestVectorStore:
         return chunks
 
     def test_health_check(self):
-        """Test Qdrant health check."""
+        """Test Milvus health check."""
         from app.services.vector_store import vector_store
 
         assert vector_store.health_check() is True
@@ -78,7 +68,7 @@ class TestVectorStore:
         assert info["name"] == "mini_rag_documents"
         assert "vectors_count" in info
         assert "points_count" in info
-        assert info["status"] == "green"
+        assert info["status"] == "loaded"
 
     def test_upsert_chunks(self, sample_chunks):
         """Test upserting document chunks."""
@@ -140,7 +130,7 @@ class TestVectorStore:
         count2 = vector_store.upsert_chunks(sample_chunks)
         assert count2 == 3
 
-        # Total points should still be 3 (not 6)
+        # Re-upserting should replace the existing chunks.
         info = vector_store.get_collection_info()
         # Note: this test might be affected by other tests, so we check count for this doc
         doc_count = vector_store.count_document_chunks(sample_chunks[0].metadata.document_id)

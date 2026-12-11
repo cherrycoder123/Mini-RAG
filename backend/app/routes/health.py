@@ -12,9 +12,9 @@ router = APIRouter(prefix="/api", tags=["Health"])
 @router.get("/health", response_model=HealthResponse)
 async def health_check():
     """Health check endpoint to verify system status."""
-    qdrant_ok = vector_store.health_check()
+    milvus_ok = vector_store.health_check()
     return HealthResponse(
-        status="healthy" if qdrant_ok else "degraded",
+        status="healthy" if milvus_ok else "degraded",
         service="mini-rag-backend",
-        qdrant_connected=qdrant_ok,
+        milvus_connected=milvus_ok,
     )

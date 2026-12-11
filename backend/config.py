@@ -11,11 +11,11 @@ from typing import Optional
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
-    # Qdrant Cloud
-    qdrant_url: str = Field(..., description="Qdrant Cloud cluster URL")
-    qdrant_api_key: str = Field(..., description="Qdrant API key")
-    qdrant_collection_name: str = Field(
-        default="mini_rag_documents", description="Collection name in Qdrant"
+    # Milvus / Zilliz Cloud
+    milvus_uri: str = Field(..., description="Milvus or Zilliz Cloud cluster URI")
+    milvus_api_key: str = Field(..., description="Milvus or Zilliz Cloud API key")
+    milvus_collection_name: str = Field(
+        default="mini_rag_documents", description="Collection name in Milvus"
     )
 
     # Embeddings (Google Gemini)

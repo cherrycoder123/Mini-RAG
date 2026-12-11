@@ -1,5 +1,5 @@
 """
-Retrieval service: Top-K vector search from Qdrant.
+Retrieval service: Top-K vector search from Milvus.
 """
 import time
 from typing import List, Optional

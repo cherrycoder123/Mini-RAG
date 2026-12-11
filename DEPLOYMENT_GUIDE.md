@@ -4,7 +4,7 @@ This guide provides step-by-step instructions for deploying the Mini RAG applica
 - **GitHub** for source control
 - **Render** for backend hosting
 - **Vercel** for frontend hosting
-- **Qdrant Cloud** for vector database (already configured)
+- **Milvus / Zilliz Cloud** for vector database
 
 ---
 
@@ -14,7 +14,7 @@ Before starting, ensure you have:
 1. **GitHub account** - for source control
 2. **Render account** - for backend hosting (free tier available)
 3. **Vercel account** - for frontend hosting (free tier available)
-4. **Qdrant Cloud account** - for vector database (free tier available)
+4. **Milvus / Zilliz Cloud account** - for vector database
 5. **API keys** for:
    - Google Gemini (embeddings)
    - Cohere (reranking)
@@ -89,9 +89,9 @@ In Render dashboard → **Environment** tab, add:
 
 | Key | Value | Notes |
 |-----|-------|-------|
-| `QDRANT_URL` | `https://your-cluster.qdrant.tech` | From Qdrant Cloud |
-| `QDRANT_API_KEY` | `your-qdrant-api-key` | From Qdrant Cloud (Secret) |
-| `QDRANT_COLLECTION_NAME` | `mini_rag_documents` | |
+| `MILVUS_URI` | Your Milvus/Zilliz cluster URI | From cluster dashboard |
+| `MILVUS_API_KEY` | Your Milvus/Zilliz API key | From cluster dashboard (Secret) |
+| `MILVUS_COLLECTION_NAME` | `mini_rag_documents` | |
 | `PYTHON_VERSION` | `3.12.16` | Keeps Render on the tested Python runtime |
 | `GEMINI_API_KEY` | `your-gemini-api-key` | From Google AI Studio (Secret) |
 | `EMBEDDING_MODEL` | `models/gemini-embedding-001` | |
@@ -127,7 +127,7 @@ Expected response:
 {
   "status": "healthy",
   "service": "mini-rag-backend",
-  "qdrant_connected": true,
+  "milvus_connected": true,
   "timestamp": "2024-..."
 }
 ```
@@ -179,23 +179,23 @@ Redeploy backend (Render auto-deploys on env var change).
 
 ---
 
-## Step 4: Verify Qdrant Cloud
+## Step 4: Verify Milvus / Zilliz Cloud
 
-### 4.1 Check Qdrant Configuration
+### 4.1 Check Milvus Configuration
 
-1. Go to [Qdrant Cloud Dashboard](https://cloud.qdrant.io)
+1. Go to your Milvus or Zilliz Cloud dashboard
 2. Verify:
    - Cluster is **running**
-   - Collection `mini_rag_documents` exists (auto-created on first upsert)
-   - Vector size: `768`
-   - Distance: `Cosine`
+   - Collection `mini_rag_documents` is created on the first vector operation
+   - Vector dimension: `768`
+   - Metric: `COSINE`
 
 ### 4.2 Test Connection from Render
 
 The backend will connect automatically on first request. Check Render logs for:
 ```
 Starting Mini RAG Backend on 0.0.0.0:10000
-Qdrant Collection: mini_rag_documents
+Milvus Collection: mini_rag_documents
 Embedding Model: models/gemini-embedding-001 (768 dims)
 ```
 
@@ -207,9 +207,9 @@ Embedding Model: models/gemini-embedding-001 (768 dims)
 
 | Variable | Required | Source |
 |----------|----------|--------|
-| `QDRANT_URL` | ✅ | Qdrant Cloud Dashboard |
-| `QDRANT_API_KEY` | ✅ | Qdrant Cloud Dashboard |
-| `QDRANT_COLLECTION_NAME` | ❌ (default) | `mini_rag_documents` |
+| `MILVUS_URI` | ✅ | Milvus/Zilliz Cloud Dashboard |
+| `MILVUS_API_KEY` | ✅ | Milvus/Zilliz Cloud Dashboard |
+| `MILVUS_COLLECTION_NAME` | ❌ (default) | `mini_rag_documents` |
 | `GEMINI_API_KEY` | ✅ | Google AI Studio |
 | `EMBEDDING_MODEL` | ❌ (default) | `models/gemini-embedding-001` |
 | `EMBEDDING_DIM` | ❌ (default) | `768` |
@@ -248,7 +248,7 @@ Run these **after both deployments are complete**:
 curl https://your-backend.onrender.com/api/health
 ```
 - [ ] Returns `status: "healthy"`
-- [ ] Returns `qdrant_connected: true`
+- [ ] Returns `milvus_connected: true`
 
 ### 6.3 PDF Upload
 - [ ] Click "Upload PDF" in sidebar
@@ -265,8 +265,8 @@ curl https://your-backend.onrender.com/api/health
 - [ ] Success message appears
 - [ ] Document appears in sidebar
 
-### 6.5 Qdrant Stores Vectors
-- [ ] Check Qdrant Cloud Dashboard → Collections
+### 6.5 Milvus Stores Vectors
+- [ ] Check Milvus/Zilliz Dashboard → Collections
 - [ ] `mini_rag_documents` has points > 0
 - [ ] Points match chunk count from upload
 
@@ -298,7 +298,7 @@ curl https://your-backend.onrender.com/api/health
 - [ ] Click trash icon on document in sidebar
 - [ ] Confirm deletion
 - [ ] Document removed from sidebar
-- [ ] Qdrant points reduced
+- [ ] Milvus entity count reduced
 
 ---
 
@@ -310,7 +310,7 @@ curl https://your-backend.onrender.com/api/health
 | **Render Backend** | `https://mini-rag-backend.onrender.com` | |
 | **Vercel Frontend** | `https://mini-rag-frontend.vercel.app` | |
 | **API Docs** | `https://your-backend.onrender.com/docs` | |
-| **Qdrant Dashboard** | `https://cloud.qdrant.io` | |
+| **Milvus/Zilliz Dashboard** | Your provider dashboard | |
 
 ---
 
@@ -318,8 +318,8 @@ curl https://your-backend.onrender.com/api/health
 
 ### Backend Health Fails
 - Check Render logs for connection errors
-- Verify Qdrant URL and API key
-- Ensure Qdrant cluster is running (not paused)
+- Verify `MILVUS_URI` and `MILVUS_API_KEY`
+- Ensure the Milvus/Zilliz cluster is running
 
 ### CORS Errors
 - Verify `FRONTEND_URL` in Render matches Vercel URL exactly
@@ -339,7 +339,7 @@ curl https://your-backend.onrender.com/api/health
 ### Query Returns No Results
 - Verify document was uploaded successfully
 - Check document ID filter (sidebar selection)
-- Check Qdrant has points for the document
+- Check Milvus has entities for the document
 
 ---
 
@@ -366,7 +366,7 @@ curl https://your-backend.onrender.com/api/health
 |---------|------------------|----------------|
 | Render | 750 hrs/month | $0 |
 | Vercel | 100 GB bandwidth | $0 |
-| Qdrant Cloud | 1 GB storage, 1M vectors | $0 |
+| Milvus/Zilliz Cloud | Depends on current provider plan | Check provider pricing |
 | Google Gemini | 1,500 req/min | $0 |
 | Cohere | 100 req/min | $0 |
 | Groq | 30 req/min, 6K tokens/min | $0 |
@@ -392,7 +392,7 @@ After successful deployment:
 If issues arise:
 1. Check Render logs: Dashboard → Service → Logs
 2. Check Vercel logs: Dashboard → Project → Functions → View Logs
-3. Check Qdrant logs: Cloud Dashboard → Cluster → Logs
+3. Check Milvus/Zilliz logs in the provider dashboard
 4. Verify all environment variables match exactly
 
 **Do not share API keys or .env files** - use the checklist above to verify configuration.

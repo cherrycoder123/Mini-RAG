@@ -45,7 +45,7 @@ async def upload_text_document(request: Request, payload: UploadDocumentRequest)
         for chunk, embedding in zip(chunks, embeddings):
             chunk.embedding = embedding
 
-        # Upsert to Qdrant
+        # Upsert to Milvus
         upserted_count = vector_store.upsert_chunks(chunks)
 
         total_time_ms = (time.perf_counter() - start_time) * 1000
@@ -57,7 +57,7 @@ async def upload_text_document(request: Request, payload: UploadDocumentRequest)
             total_chunks=upserted_count,
             processing_time_ms=round(total_time_ms, 2),
             status="success",
-            message=f"Successfully processed document into {upserted_count} chunks and upserted to Qdrant Cloud.",
+            message=f"Successfully processed document into {upserted_count} chunks and upserted to Milvus.",
         )
     except HTTPException:
         raise
@@ -99,7 +99,7 @@ async def upload_pdf_document(
         for chunk, embedding in zip(chunks, embeddings):
             chunk.embedding = embedding
 
-        # Upsert to Qdrant
+        # Upsert to Milvus
         upserted_count = vector_store.upsert_chunks(chunks)
 
         total_time_ms = (time.perf_counter() - start_time) * 1000
@@ -111,7 +111,7 @@ async def upload_pdf_document(
             total_chunks=upserted_count,
             processing_time_ms=round(total_time_ms, 2),
             status="success",
-            message=f"Successfully extracted PDF text, created {upserted_count} chunks, and upserted to Qdrant Cloud.",
+            message=f"Successfully extracted PDF text, created {upserted_count} chunks, and upserted to Milvus.",
         )
     except HTTPException:
         raise
@@ -121,7 +121,7 @@ async def upload_pdf_document(
 
 @router.get("", response_model=DocumentListResponse)
 async def list_documents():
-    """List all uploaded documents (from Qdrant collection info)."""
+    """List all uploaded documents (from Milvus collection info)."""
     try:
         info = vector_store.get_collection_info()
         # Note: This is a simplified version. In production, you'd maintain a separate document registry.
@@ -132,7 +132,7 @@ async def list_documents():
 
 @router.delete("/{document_id}", response_model=DocumentResponse)
 async def delete_document(document_id: str):
-    """Delete a document and its vectors from Qdrant."""
+    """Delete a document and its vectors from Milvus."""
     try:
         success = vector_store.delete_document(document_id)
         if not success:

@@ -1,23 +1,31 @@
-"""Startup behavior tests for the Qdrant vector store."""
+"""Startup behavior tests for the Milvus vector store."""
 from importlib import import_module
 
 
-def test_vector_store_defers_qdrant_connection_until_first_operation(monkeypatch):
+def test_vector_store_defers_milvus_connection_until_first_operation(monkeypatch):
     vector_store_module = import_module("app.services.vector_store")
     calls = []
 
-    class FakeQdrantClient:
+    class FakeMilvusClient:
         def __init__(self, **kwargs):
-            pass
+            calls.append(("client_init",))
 
-        def get_collection(self, collection_name):
-            calls.append(collection_name)
+        def has_collection(self, collection_name):
+            calls.append(("has_collection", collection_name))
+            return True
 
-    monkeypatch.setattr(vector_store_module, "QdrantClient", FakeQdrantClient)
+        def load_collection(self, collection_name):
+            calls.append(("load_collection", collection_name))
+
+    monkeypatch.setattr(vector_store_module, "MilvusClient", FakeMilvusClient)
 
     store = vector_store_module.VectorStore()
     assert calls == []
 
     store._ensure_collection()
     store._ensure_collection()
-    assert calls == [store.collection_name]
+    assert calls == [
+        ("client_init",),
+        ("has_collection", store.collection_name),
+        ("load_collection", store.collection_name),
+    ]

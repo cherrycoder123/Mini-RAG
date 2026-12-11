@@ -226,7 +226,7 @@ async def run_benchmarks():
     print("MINI RAG - PERFORMANCE BENCHMARK")
     print("=" * 70)
 
-    required = ['QDRANT_URL', 'QDRANT_API_KEY', 'GEMINI_API_KEY', 'COHERE_API_KEY', 'GROQ_API_KEY']
+    required = ['MILVUS_URI', 'MILVUS_API_KEY', 'GEMINI_API_KEY', 'COHERE_API_KEY', 'GROQ_API_KEY']
     missing = [v for v in required if not os.getenv(v)]
     if missing:
         print(f"❌ Missing required env vars: {', '.join(missing)}")
@@ -251,7 +251,7 @@ async def run_benchmarks():
         ("extraction_times", "PDF Extraction"),
         ("chunking_times", "Chunking"),
         ("embedding_times", "Embedding Generation"),
-        ("upsert_times", "Qdrant Upsert"),
+        ("upsert_times", "Milvus Upsert"),
         ("total_ingestion_times", "Total Ingestion"),
     ]:
         stats = format_stats(ingestion_results[key])
